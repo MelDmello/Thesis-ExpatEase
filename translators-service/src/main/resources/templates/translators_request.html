@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expat Ease • Translator Requests</title>
+
+  <style>
+    :root{
+      --bgTop:#9ec5ff;
+      --bgBottom:#f2b7d7;
+      --panel: rgba(255,255,255,.78);
+      --ink:#0b1633;
+      --muted: rgba(11,22,51,.55);
+      --line: rgba(11,22,51,.14);
+      --btn:#0a2a55;
+      --btnHover:#083566;
+      --danger:#b42318;
+      --dangerHover:#912018;
+      --shadow: 0 18px 60px rgba(2, 10, 30, .18);
+      --chip: rgba(10,42,85,.10);
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bgTop) 0%, var(--bgBottom) 100%);
+      padding: 28px 16px;
+      display:flex;
+      justify-content:center;
+    }
+
+    /* soft glow */
+    body::before, body::after{
+      content:"";
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 999px;
+      pointer-events:none;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,0));
+      opacity:.7;
+      z-index: 0;
+    }
+    body::before{ top:-220px; right:-220px; }
+    body::after{ bottom:-260px; left:-240px; opacity:.55; }
+
+    .wrap{
+      position: relative;
+      z-index: 1;
+      width: min(900px, 96vw);
+    }
+
+    .card{
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.45);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .top{
+      display:flex;
+      justify-content: space-between;
+      align-items:flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h2{
+      margin:0;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-size: 18px;
+    }
+
+    .hint{
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .btn{
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: var(--btn);
+      color:#fff;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      cursor:pointer;
+      box-shadow: 0 12px 26px rgba(10,42,85,.22);
+      transition: transform .08s ease, background .15s ease;
+      text-decoration: none;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .btn:hover{ background: var(--btnHover); }
+    .btn:active{ transform: translateY(1px); }
+
+    .btn.secondary{
+      background: rgba(10,42,85,.10);
+      color: rgba(10,42,85,.95);
+      box-shadow: none;
+      border: 1px solid rgba(10,42,85,.18);
+      letter-spacing: .10em;
+    }
+
+    .btn.secondary:hover{ background: rgba(10,42,85,.14); }
+
+    .rule{
+      height: 1px;
+      background: rgba(11,22,51,.15);
+      margin: 14px 6px 16px;
+    }
+
+    ul{
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li{
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.55);
+      border: 1px solid rgba(11,22,51,.10);
+      margin-bottom: 12px;
+    }
+
+    .row{
+      display:flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .info{
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .name{
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .langs{
+      margin-top: 6px;
+    }
+
+    .badge{
+      display:inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--chip);
+      border: 1px solid rgba(10,42,85,.18);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: rgba(10,42,85,.90);
+      margin-right: 6px;
+      margin-bottom: 4px;
+    }
+
+    .actions{
+      display:flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items:center;
+    }
+
+    input[type="text"]{
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.88);
+      font-size: 13px;
+      outline: none;
+      min-width: 180px;
+    }
+
+    .approve{
+      background: var(--btn);
+    }
+
+    .reject{
+      background: var(--danger);
+      box-shadow: 0 12px 26px rgba(180,35,24,.18);
+    }
+
+    .reject:hover{
+      background: var(--dangerHover);
+    }
+
+    .empty{
+      padding: 16px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <section class="card">
+      <div class="top">
+        <div>
+          <h2>Translator Requests</h2>
+          <div class="hint">Pending applications awaiting review (not enforced)</div>
+        </div>
+        <a class="btn secondary" th:href="@{/translators}">← Back</a>
+      </div>
+
+      <div class="rule"></div>
+
+      <ul th:if="${pending != null and !#lists.isEmpty(pending)}">
+        <li th:each="t : ${pending}">
+          <div class="row">
+            <div class="info">
+              <div class="name" th:text="${t.fullName}"></div>
+              <div class="langs">
+                <span class="badge"
+                      th:each="l : ${t.languages}"
+                      th:text="${l}"></span>
+              </div>
+            </div>
+
+            <div class="actions">
+              <form th:action="@{/translators/{id}/approve(id=${t.id})}" method="post">
+                <input type="text" name="reviewedBy" placeholder="reviewedBy (free text)" />
+                <button type="submit" class="btn approve">Approve</button>
+              </form>
+
+              <form th:action="@{/translators/{id}/reject(id=${t.id})}" method="post">
+                <input type="text" name="reviewedBy" placeholder="reviewedBy (free text)" />
+                <button type="submit" class="btn reject">Reject</button>
+              </form>
+            </div>
+          </div>
+        </li>
+      </ul>
+
+      <div class="empty" th:if="${pending == null or #lists.isEmpty(pending)}">
+        No pending translator applications.
+      </div>
+    </section>
+  </main>
+</body>
+</html>

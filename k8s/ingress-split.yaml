@@ -1,0 +1,216 @@
+# =========================
+# LOGIN ( / and /auth )
+# =========================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: expat-ease-login-ing
+  namespace: expat-ease
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-ssl-secret: "expat-ease/expat-ease-ca"
+    nginx.ingress.kubernetes.io/proxy-ssl-verify: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-server-name: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-name: "login-service.expat-ease.svc.cluster.local"
+    nginx.ingress.kubernetes.io/proxy-ssl-protocols: "TLSv1.2"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["expat-ease.local"]
+      secretName: expat-ease-tls
+  rules:
+    - host: expat-ease.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: login-service
+                port:
+                  number: 8443
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: login-service
+                port:
+                  number: 8443
+
+---
+# =========================
+# COMPLAINTS ( /complaints )
+# =========================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: expat-ease-complaints-ing
+  namespace: expat-ease
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-ssl-secret: "expat-ease/expat-ease-ca"
+    nginx.ingress.kubernetes.io/proxy-ssl-verify: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-server-name: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-name: "complaint-service.expat-ease.svc.cluster.local"
+    nginx.ingress.kubernetes.io/proxy-ssl-protocols: "TLSv1.2"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    nginx.ingress.kubernetes.io/proxy-body-size: "20m"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["expat-ease.local"]
+      secretName: expat-ease-tls
+  rules:
+    - host: expat-ease.local
+      http:
+        paths:
+          - path: /complaints
+            pathType: Prefix
+            backend:
+              service:
+                name: complaint-service
+                port:
+                  number: 8443
+
+---
+# =========================
+# REGISTER ( /api/register )
+# =========================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: expat-ease-register-ing
+  namespace: expat-ease
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-ssl-secret: "expat-ease/expat-ease-ca"
+    nginx.ingress.kubernetes.io/proxy-ssl-verify: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-server-name: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-name: "register-service.expat-ease.svc.cluster.local"
+    nginx.ingress.kubernetes.io/proxy-ssl-protocols: "TLSv1.2"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["expat-ease.local"]
+      secretName: expat-ease-tls
+  rules:
+    - host: expat-ease.local
+      http:
+        paths:
+          - path: /api/register
+            pathType: Prefix
+            backend:
+              service:
+                name: register-service
+                port:
+                  number: 8443
+
+---
+# =========================
+# AGENCIES ( /agencies )
+# =========================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: expat-ease-agencies-ing
+  namespace: expat-ease
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-ssl-secret: "expat-ease/expat-ease-ca"
+    nginx.ingress.kubernetes.io/proxy-ssl-verify: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-server-name: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-name: "agencies-service.expat-ease.svc.cluster.local"
+    nginx.ingress.kubernetes.io/proxy-ssl-protocols: "TLSv1.2"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["expat-ease.local"]
+      secretName: expat-ease-tls
+  rules:
+    - host: expat-ease.local
+      http:
+        paths:
+          - path: /agencies
+            pathType: Prefix
+            backend:
+              service:
+                name: agencies-service
+                port:
+                  number: 8443
+
+---
+# =========================
+# COMMUNITIES ( /communities )
+# =========================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: expat-ease-communities-ing
+  namespace: expat-ease
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-ssl-secret: "expat-ease/expat-ease-ca"
+    nginx.ingress.kubernetes.io/proxy-ssl-verify: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-server-name: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-name: "communities-service.expat-ease.svc.cluster.local"
+    nginx.ingress.kubernetes.io/proxy-ssl-protocols: "TLSv1.2"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["expat-ease.local"]
+      secretName: expat-ease-tls
+  rules:
+    - host: expat-ease.local
+      http:
+        paths:
+          - path: /communities
+            pathType: Prefix
+            backend:
+              service:
+                name: communities-service
+                port:
+                  number: 8443
+
+---
+# =========================
+# TRANSLATORS ( /translators )
+# =========================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: expat-ease-translators-ing
+  namespace: expat-ease
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-ssl-secret: "expat-ease/expat-ease-ca"
+    nginx.ingress.kubernetes.io/proxy-ssl-verify: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-server-name: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-name: "translators-service.expat-ease.svc.cluster.local"
+    nginx.ingress.kubernetes.io/proxy-ssl-protocols: "TLSv1.2"
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["expat-ease.local"]
+      secretName: expat-ease-tls
+  rules:
+    - host: expat-ease.local
+      http:
+        paths:
+          - path: /translators
+            pathType: Prefix
+            backend:
+              service:
+                name: translators-service
+                port:
+                  number: 8443

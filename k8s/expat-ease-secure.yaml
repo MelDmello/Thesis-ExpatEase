@@ -1,0 +1,1107 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: expat-ease
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: expat-ease-secrets
+  namespace: expat-ease
+type: Opaque
+stringData:
+  JWT_SECRET: (add secret)
+  COMPLAINT_DATA_SECRET: (add secret)
+  SSL_KEY_PASSWORD:  (add password)
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: expat-ease-ca
+  namespace: expat-ease
+data:
+  rootCA.pem: |
+    -----BEGIN CERTIFICATE-----
+    (certificate)
+    -----END CERTIFICATE-----
+
+# =========================================================
+# MongoDB
+# =========================================================
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongo-pvc
+  namespace: expat-ease
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo
+  namespace: expat-ease
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongo
+  template:
+    metadata:
+      labels:
+        app: mongo
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:latest
+          ports:
+            - containerPort: 27017
+          volumeMounts:
+            - name: mongo-data
+              mountPath: /data/db
+      volumes:
+        - name: mongo-data
+          persistentVolumeClaim:
+            claimName: mongo-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+  namespace: expat-ease
+spec:
+  type: ClusterIP
+  selector:
+    app: mongo
+  ports:
+    - name: mongo
+      port: 27017
+      targetPort: 27017
+
+# =========================================================
+# login-service
+# =========================================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: login-service
+  namespace: expat-ease
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: login-service
+  template:
+    metadata:
+      labels:
+        app: login-service
+    spec:
+      volumes:
+        - name: ca-cert
+          configMap:
+            name: expat-ease-ca
+        - name: truststore
+          emptyDir: {}
+        - name: login-keystore
+          secret:
+            secretName: login-keystore
+      initContainers:
+        - name: import-ca
+          image: eclipse-temurin:17-jre
+          command: ["/bin/sh","-c"]
+          args:
+            - |
+              set -e
+              cp "$JAVA_HOME/lib/security/cacerts" /trust/cacerts;
+              keytool -importcert -noprompt \
+                -alias expat-ease-ca \
+                -file /ca/rootCA.pem \
+                -keystore /trust/cacerts \
+                -storepass password;
+          volumeMounts:
+            - name: ca-cert
+              mountPath: /ca
+            - name: truststore
+              mountPath: /trust
+      containers:
+        - name: login-service
+          image: expatease-login-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8443
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SERVER_SERVLET_SESSION_COOKIE_NAME
+              value: "LOGINSESSID"
+            - name: SPRING_APPLICATION_JSON 
+              value: '{"server":{"servlet":{"session":{"cookie":{"name":"LOGINSESSID"}}}}}'
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: JWT_SECRET
+            - name: SERVER_FORWARD_HEADERS_STRATEGY
+              value: "framework"
+            - name: SERVER_PORT
+              value: "8443"
+            - name: SERVER_SSL_ENABLED
+              value: "true"
+            - name: SERVER_SSL_KEY_STORE
+              value: "file:/keystore/login.p12"
+            - name: SERVER_SSL_KEY_STORE_PASSWORD
+              value: "password"
+            - name: SERVER_SSL_KEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: SSL_KEY_PASSWORD
+            - name: SERVER_SSL_KEY_STORE_TYPE
+              value: "PKCS12"
+            - name: SERVER_SSL_KEY_ALIAS
+              value: "tomcat"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djavax.net.ssl.trustStore=/trust/cacerts -Djavax.net.ssl.trustStorePassword=password"
+          volumeMounts:
+            - name: truststore
+              mountPath: /trust
+            - name: login-keystore
+              mountPath: /keystore
+              readOnly: true
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: login-service
+  namespace: expat-ease
+spec:
+  type: ClusterIP
+  selector:
+    app: login-service
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
+
+# =========================================================
+# register-service
+# =========================================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: register-service
+  namespace: expat-ease
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: register-service
+  template:
+    metadata:
+      labels:
+        app: register-service
+    spec:
+      volumes:
+        - name: ca-cert
+          configMap:
+            name: expat-ease-ca
+        - name: truststore
+          emptyDir: {}
+        - name: register-keystore
+          secret:
+            secretName: register-keystore
+      initContainers:
+        - name: import-ca
+          image: eclipse-temurin:17-jre
+          command: ["/bin/sh","-c"]
+          args:
+            - |
+              set -e
+              cp "$JAVA_HOME/lib/security/cacerts" /trust/cacerts;
+              keytool -importcert -noprompt \
+                -alias expat-ease-ca \
+                -file /ca/rootCA.pem \
+                -keystore /trust/cacerts \
+                -storepass password;
+          volumeMounts:
+            - name: ca-cert
+              mountPath: /ca
+            - name: truststore
+              mountPath: /trust
+      containers:
+        - name: register-service
+          image: expatease-register-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8443
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SERVER_SERVLET_SESSION_COOKIE_NAME
+              value: "REGISTERSESSID"
+            - name: SERVER_FORWARD_HEADERS_STRATEGY
+              value: "framework"
+            - name: SERVER_PORT
+              value: "8443"
+            - name: SERVER_SSL_ENABLED
+              value: "true"
+            - name: SERVER_SSL_KEY_STORE
+              value: "file:/keystore/server.p12"
+            - name: SERVER_SSL_KEY_STORE_PASSWORD
+              value: "password"
+            - name: SERVER_SSL_KEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: SSL_KEY_PASSWORD
+            - name: SERVER_SSL_KEY_STORE_TYPE
+              value: "PKCS12"
+            - name: SERVER_SSL_KEY_ALIAS
+              value: "tomcat"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: JWT_SECRET
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djavax.net.ssl.trustStore=/trust/cacerts -Djavax.net.ssl.trustStorePassword=password"
+          volumeMounts:
+            - name: truststore
+              mountPath: /trust
+            - name: register-keystore
+              mountPath: /keystore
+              readOnly: true
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: register-service
+  namespace: expat-ease
+spec:
+  type: ClusterIP
+  selector:
+    app: register-service
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
+
+# =========================================================
+# agencies-service
+# =========================================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agencies-service
+  namespace: expat-ease
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agencies-service
+  template:
+    metadata:
+      labels:
+        app: agencies-service
+    spec:
+      volumes:
+        - name: ca-cert
+          configMap:
+            name: expat-ease-ca
+        - name: truststore
+          emptyDir: {}
+        - name: agencies-keystore
+          secret:
+            secretName: agencies-keystore
+      initContainers:
+        - name: import-ca
+          image: eclipse-temurin:17-jre
+          command: ["/bin/sh","-c"]
+          args:
+            - |
+              set -e
+              cp "$JAVA_HOME/lib/security/cacerts" /trust/cacerts;
+              keytool -importcert -noprompt \
+                -alias expat-ease-ca \
+                -file /ca/rootCA.pem \
+                -keystore /trust/cacerts \
+                -storepass password;
+          volumeMounts:
+            - name: ca-cert
+              mountPath: /ca
+            - name: truststore
+              mountPath: /trust
+      containers:
+        - name: agencies-service
+          image: expatease-agencies-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8443
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SERVER_SERVLET_SESSION_COOKIE_NAME
+              value: "AGENCIESSESSID"
+            - name: SERVER_FORWARD_HEADERS_STRATEGY
+              value: "framework"
+            - name: SERVER_PORT
+              value: "8443"
+            - name: SERVER_SSL_ENABLED
+              value: "true"
+            - name: SERVER_SSL_KEY_STORE
+              value: "file:/keystore/server.p12"
+            - name: SERVER_SSL_KEY_STORE_PASSWORD
+              value: "password"
+            - name: SERVER_SSL_KEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: SSL_KEY_PASSWORD
+            - name: SERVER_SSL_KEY_STORE_TYPE
+              value: "PKCS12"
+            - name: SERVER_SSL_KEY_ALIAS
+              value: "tomcat"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: JWT_SECRET
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djavax.net.ssl.trustStore=/trust/cacerts -Djavax.net.ssl.trustStorePassword=password"
+          volumeMounts:
+            - name: truststore
+              mountPath: /trust
+            - name: agencies-keystore
+              mountPath: /keystore
+              readOnly: true
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agencies-service
+  namespace: expat-ease
+spec:
+  type: ClusterIP
+  selector:
+    app: agencies-service
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
+
+# =========================================================
+# complaint-service
+# =========================================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: complaint-service
+  namespace: expat-ease
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: complaint-service
+  template:
+    metadata:
+      labels:
+        app: complaint-service
+    spec:
+      volumes:
+        - name: ca-cert
+          configMap:
+            name: expat-ease-ca
+        - name: truststore
+          emptyDir: {}
+        - name: complaint-keystore
+          secret:
+            secretName: complaint-keystore
+      initContainers:
+        - name: import-ca
+          image: eclipse-temurin:17-jre
+          command: ["/bin/sh","-c"]
+          args:
+            - |
+              set -e
+              cp "$JAVA_HOME/lib/security/cacerts" /trust/cacerts;
+              keytool -importcert -noprompt \
+                -alias expat-ease-ca \
+                -file /ca/rootCA.pem \
+                -keystore /trust/cacerts \
+                -storepass password;
+          volumeMounts:
+            - name: ca-cert
+              mountPath: /ca
+            - name: truststore
+              mountPath: /trust
+      containers:
+        - name: complaint-service
+          image: expatease-complaint-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8443
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SERVER_SERVLET_SESSION_COOKIE_NAME
+              value: "COMPLAINTSESSID"
+            - name: SPRING_APPLICATION_JSON
+              value: '{"server":{"servlet":{"session":{"cookie":{"name":"COMPLAINTSESSID"}}}}}'
+            - name: SERVER_FORWARD_HEADERS_STRATEGY
+              value: "framework"
+            - name: SERVER_PORT
+              value: "8443"
+            - name: SERVER_SSL_ENABLED
+              value: "true"
+            - name: SERVER_SSL_KEY_STORE
+              value: "file:/keystore/server.p12"
+            - name: SERVER_SSL_KEY_STORE_PASSWORD
+              value: "password"
+            - name: SERVER_SSL_KEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: SSL_KEY_PASSWORD
+            - name: SERVER_SSL_KEY_STORE_TYPE
+              value: "PKCS12"
+            - name: SERVER_SSL_KEY_ALIAS
+              value: "tomcat"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: JWT_SECRET
+            - name: COMPLAINT_DATA_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: COMPLAINT_DATA_SECRET
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djavax.net.ssl.trustStore=/trust/cacerts -Djavax.net.ssl.trustStorePassword=password"
+          volumeMounts:
+            - name: truststore
+              mountPath: /trust
+            - name: complaint-keystore
+              mountPath: /keystore
+              readOnly: true
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: complaint-service
+  namespace: expat-ease
+spec:
+  type: ClusterIP
+  selector:
+    app: complaint-service
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
+
+# =========================================================
+# communities-service
+# =========================================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: communities-service
+  namespace: expat-ease
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: communities-service
+  template:
+    metadata:
+      labels:
+        app: communities-service
+    spec:
+      volumes:
+        - name: ca-cert
+          configMap:
+            name: expat-ease-ca
+        - name: truststore
+          emptyDir: {}
+        - name: communities-keystore
+          secret:
+            secretName: communities-keystore
+      initContainers:
+        - name: import-ca
+          image: eclipse-temurin:17-jre
+          command: ["/bin/sh","-c"]
+          args:
+            - |
+              set -e
+              cp "$JAVA_HOME/lib/security/cacerts" /trust/cacerts;
+              keytool -importcert -noprompt \
+                -alias expat-ease-ca \
+                -file /ca/rootCA.pem \
+                -keystore /trust/cacerts \
+                -storepass password;
+          volumeMounts:
+            - name: ca-cert
+              mountPath: /ca
+            - name: truststore
+              mountPath: /trust
+      containers:
+        - name: communities-service
+          image: expatease-communities-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8443
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SERVER_SERVLET_SESSION_COOKIE_NAME
+              value: "COMMUNITIESSESSID"
+            - name: SERVER_FORWARD_HEADERS_STRATEGY
+              value: "framework"
+            - name: SERVER_SERVLET_CONTEXT_PATH
+              value: "/communities"
+            - name: SERVER_PORT
+              value: "8443"
+            - name: SERVER_SSL_ENABLED
+              value: "true"
+            - name: SERVER_SSL_KEY_STORE
+              value: "file:/keystore/server.p12"
+            - name: SERVER_SSL_KEY_STORE_PASSWORD
+              value: "password"
+            - name: SERVER_SSL_KEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: SSL_KEY_PASSWORD
+            - name: SERVER_SSL_KEY_STORE_TYPE
+              value: "PKCS12"
+            - name: SERVER_SSL_KEY_ALIAS
+              value: "tomcat"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: JWT_SECRET
+            - name: JWT_ENCODING
+              value: "base64"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djavax.net.ssl.trustStore=/trust/cacerts -Djavax.net.ssl.trustStorePassword=password"
+          volumeMounts:
+            - name: truststore
+              mountPath: /trust
+            - name: communities-keystore
+              mountPath: /keystore
+              readOnly: true
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: communities-service
+  namespace: expat-ease
+spec:
+  type: ClusterIP
+  selector:
+    app: communities-service
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
+
+# =========================================================
+# admin-service
+# =========================================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin-service
+  namespace: expat-ease
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: admin-service
+  template:
+    metadata:
+      labels:
+        app: admin-service
+    spec:
+      volumes:
+        - name: ca-cert
+          configMap:
+            name: expat-ease-ca
+        - name: truststore
+          emptyDir: {}
+        - name: admin-keystore
+          secret:
+            secretName: admin-keystore
+      initContainers:
+        - name: import-ca
+          image: eclipse-temurin:17-jre
+          command: ["/bin/sh","-c"]
+          args:
+            - |
+              set -e
+              cp "$JAVA_HOME/lib/security/cacerts" /trust/cacerts;
+              keytool -importcert -noprompt \
+                -alias expat-ease-ca \
+                -file /ca/rootCA.pem \
+                -keystore /trust/cacerts \
+                -storepass password;
+          volumeMounts:
+            - name: ca-cert
+              mountPath: /ca
+            - name: truststore
+              mountPath: /trust
+      containers:
+        - name: admin-service
+          image: expatease-admin-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8443
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SERVER_SERVLET_SESSION_COOKIE_NAME
+              value: "ADMINSESSID"
+            - name: SERVER_FORWARD_HEADERS_STRATEGY
+              value: "framework"
+            - name: SERVER_PORT
+              value: "8443"
+            - name: SERVER_SSL_ENABLED
+              value: "true"
+            - name: SERVER_SSL_KEY_STORE
+              value: "file:/keystore/server.p12"
+            - name: SERVER_SSL_KEY_STORE_PASSWORD
+              value: "password"
+            - name: SERVER_SSL_KEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: SSL_KEY_PASSWORD
+            - name: SERVER_SSL_KEY_STORE_TYPE
+              value: "PKCS12"
+            - name: SERVER_SSL_KEY_ALIAS
+              value: "tomcat"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: JWT_SECRET
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djavax.net.ssl.trustStore=/trust/cacerts -Djavax.net.ssl.trustStorePassword=password"
+          volumeMounts:
+            - name: truststore
+              mountPath: /trust
+            - name: admin-keystore
+              mountPath: /keystore
+              readOnly: true
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin-service
+  namespace: expat-ease
+spec:
+  type: ClusterIP
+  selector:
+    app: admin-service
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
+
+# =========================================================
+# translators-service
+# =========================================================
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: translators-service
+  namespace: expat-ease
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: translators-service
+  template:
+    metadata:
+      labels:
+        app: translators-service
+    spec:
+      volumes:
+        - name: ca-cert
+          configMap:
+            name: expat-ease-ca
+        - name: truststore
+          emptyDir: {}
+        - name: translators-keystore
+          secret:
+            secretName: translators-keystore
+      initContainers:
+        - name: import-ca
+          image: eclipse-temurin:17-jre
+          command: ["/bin/sh","-c"]
+          args:
+            - |
+              set -e
+              cp "$JAVA_HOME/lib/security/cacerts" /trust/cacerts;
+              keytool -importcert -noprompt \
+                -alias expat-ease-ca \
+                -file /ca/rootCA.pem \
+                -keystore /trust/cacerts \
+                -storepass password;
+          volumeMounts:
+            - name: ca-cert
+              mountPath: /ca
+            - name: truststore
+              mountPath: /trust
+      containers:
+        - name: translators-service
+          image: expatease-translators-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8443
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SERVER_SERVLET_SESSION_COOKIE_NAME
+              value: "TRANSLATORSSESSID"
+            - name: SERVER_FORWARD_HEADERS_STRATEGY
+              value: "framework"
+            - name: SERVER_PORT
+              value: "8443"
+            - name: SERVER_SSL_ENABLED
+              value: "true"
+            - name: SERVER_SSL_KEY_STORE
+              value: "file:/keystore/server.p12"
+            - name: SERVER_SSL_KEY_STORE_PASSWORD
+              value: "password"
+            - name: SERVER_SSL_KEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: SSL_KEY_PASSWORD
+            - name: SERVER_SSL_KEY_STORE_TYPE
+              value: "PKCS12"
+            - name: SERVER_SSL_KEY_ALIAS
+              value: "tomcat"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: expat-ease-secrets
+                  key: JWT_SECRET
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Djavax.net.ssl.trustStore=/trust/cacerts -Djavax.net.ssl.trustStorePassword=password"
+          volumeMounts:
+            - name: truststore
+              mountPath: /trust
+            - name: translators-keystore
+              mountPath: /keystore
+              readOnly: true
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: translators-service
+  namespace: expat-ease
+spec:
+  type: ClusterIP
+  selector:
+    app: translators-service
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
+
+# =========================================================
+# Ingress
+# =========================================================
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: expat-ease-ingress
+  namespace: expat-ease
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-ssl-secret: expat-ease/expat-ease-ca
+    nginx.ingress.kubernetes.io/proxy-ssl-verify: "on"
+    nginx.ingress.kubernetes.io/proxy-ssl-server-name: "on"
+    nginx.ingress.kubernetes.io/proxy-body-size: "20m"
+    nginx.ingress.kubernetes.io/use-forwarded-headers: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["expat-ease.local"]
+      secretName: expat-ease-tls
+  rules:
+    - host: expat-ease.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: login-service
+                port:
+                  number: 8443
+
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: login-service
+                port:
+                  number: 8443
+
+          - path: /complaints
+            pathType: Prefix
+            backend:
+              service:
+                name: complaint-service
+                port:
+                  number: 8443
+
+          - path: /api/register
+            pathType: Prefix
+            backend:
+              service:
+                name: register-service
+                port:
+                  number: 8443
+
+          - path: /agencies
+            pathType: Prefix
+            backend:
+              service:
+                name: agencies-service
+                port:
+                  number: 8443
+
+          - path: /communities
+            pathType: Prefix
+            backend:
+              service:
+                name: communities-service
+                port:
+                  number: 8443
+
+          - path: /translators
+            pathType: Prefix
+            backend:
+              service:
+                name: translators-service
+                port:
+                  number: 8443
+
+# =========================================================
+# NetworkPolicies
+# =========================================================
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: expat-ease
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  namespace: expat-ease
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-nginx-to-services
+  namespace: expat-ease
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - login-service
+          - register-service
+          - agencies-service
+          - complaint-service
+          - communities-service
+          - admin-service
+          - translators-service
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8443
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-login-egress-to-services-and-mongo
+  namespace: expat-ease
+spec:
+  podSelector:
+    matchLabels:
+      app: login-service
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - register-service
+                  - agencies-service
+                  - complaint-service
+                  - communities-service
+                  - admin-service
+                  - translators-service
+      ports:
+        - protocol: TCP
+          port: 8443
+    - to:
+        - podSelector:
+            matchLabels:
+              app: mongo
+      ports:
+        - protocol: TCP
+          port: 27017
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-complaint-egress-to-mongo
+  namespace: expat-ease
+spec:
+  podSelector:
+    matchLabels:
+      app: complaint-service
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: mongo
+      ports:
+        - protocol: TCP
+          port: 27017
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-register-egress-to-mongo
+  namespace: expat-ease
+spec:
+  podSelector:
+    matchLabels:
+      app: register-service
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: mongo
+      ports:
+        - protocol: TCP
+          port: 27017
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mongo-ingress-from-services
+  namespace: expat-ease
+spec:
+  podSelector:
+    matchLabels:
+      app: mongo
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - complaint-service
+                  - register-service
+                  - login-service
+      ports:
+        - protocol: TCP
+          port: 27017
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-login-to-backends-ingress
+  namespace: expat-ease
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - register-service
+          - agencies-service
+          - complaint-service
+          - communities-service
+          - admin-service
+          - translators-service
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: login-service
+      ports:
+        - protocol: TCP
+          port: 8443

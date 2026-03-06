@@ -1,0 +1,46 @@
+# === macOS System Files ===
+.DS_Store
+
+# === Maven / Gradle ===
+**/target/
+**/build/
+**/.classpath
+**/.project
+**/.settings/
+
+# === IDE Files ===
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+*.swp
+
+# === Logs ===
+**/*.log
+
+# === Environment Files ===
+.env
+**/.env
+
+# === Docker (hide all docker infra) ===
+**/Dockerfile
+**/docker-compose.yml
+**/docker-compose.override.yml
+**/docker-compose.*.yml
+**/.docker/
+**/tmp/
+
+# === Security / Certificates ===
+**/*.p12
+**/*.jks
+**/*.keystore
+
+# === Node Modules (frontend services) ===
+**/node_modules/
+
+# === JARs / Compiled Artifacts ===
+**/*.jar
+
+# === Backup / Temp Files ===
+*~

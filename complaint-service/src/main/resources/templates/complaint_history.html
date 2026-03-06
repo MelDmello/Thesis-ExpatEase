@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expat Ease • Complaint History</title>
+
+  <style>
+    :root{
+      --bgTop:#9ec5ff;
+      --bgBottom:#f2b7d7;
+      --panel: rgba(255,255,255,.78);
+      --ink:#0b1633;
+      --muted: rgba(11,22,51,.55);
+      --line: rgba(11,22,51,.14);
+      --btn:#0a2a55;
+      --btnHover:#083566;
+      --shadow: 0 18px 60px rgba(2, 10, 30, .18);
+      --chip: rgba(10,42,85,.10);
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bgTop) 0%, var(--bgBottom) 100%);
+      padding: 28px 16px;
+    }
+
+    /* soft glow */
+    body::before, body::after{
+      content:"";
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 999px;
+      pointer-events:none;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,0));
+      opacity:.7;
+      z-index: 0;
+    }
+    body::before{ top:-220px; right:-220px; }
+    body::after{ bottom:-260px; left:-240px; opacity:.55; }
+
+    .wrap{
+      position: relative;
+      z-index: 1;
+      width: min(1080px, 96vw);
+      margin: 0 auto;
+    }
+
+    .card{
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.45);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 18px 18px 14px;
+      overflow: hidden;
+    }
+
+    .top{
+      display:flex;
+      align-items:flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    h2{
+      margin: 0;
+      font-weight: 600;
+      letter-spacing: .06em;
+      font-size: 22px;
+    }
+
+    .hint{
+      color: rgba(11,22,51,.55);
+      font-size: 12px;
+      letter-spacing: .04em;
+    }
+
+    .rule{
+      height: 1px;
+      background: rgba(11,22,51,.15);
+      margin: 10px 8px 14px;
+    }
+
+    .tableWrap{
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(11,22,51,.10);
+      background: rgba(255,255,255,.55);
+    }
+
+    table{
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px; /* keeps columns readable; wrapper scrolls on small screens */
+    }
+
+    th, td{
+      padding: 12px 12px;
+      border-bottom: 1px solid rgba(11,22,51,.10);
+      text-align: left;
+      vertical-align: top;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    th{
+      position: sticky;
+      top: 0;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(8px);
+      color: rgba(11,22,51,.70);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      font-size: 11px;
+      border-bottom: 1px solid rgba(11,22,51,.14);
+      z-index: 2;
+    }
+
+    tr:hover td{
+      background: rgba(10,42,85,.06);
+    }
+
+    .titleCell{
+      font-weight: 700;
+      color: rgba(11,22,51,.88);
+      max-width: 220px;
+      word-break: break-word;
+    }
+
+    .descCell{
+      max-width: 320px;
+      word-break: break-word;
+      color: rgba(11,22,51,.78);
+    }
+
+    .badge{
+      display:inline-block;
+      font-size: 11px;
+      color: rgba(10,42,85,.90);
+      background: var(--chip);
+      border: 1px solid rgba(10,42,85,.18);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    a{
+      color: rgba(10,42,85,.95);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    a:hover{ text-decoration: underline; }
+
+    small{
+      display:block;
+      margin-top: 6px;
+      color: rgba(11,22,51,.55);
+      font-size: 12px;
+    }
+
+    .actions{
+      display:flex;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .btn{
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      background: var(--btn);
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform .08s ease, background .15s ease, box-shadow .15s ease;
+      box-shadow: 0 12px 26px rgba(10,42,85,.22);
+    }
+    .btn:hover{ background: var(--btnHover); }
+    .btn:active{ transform: translateY(1px); }
+
+    .foot{
+      text-align:center;
+      margin-top: 12px;
+      font-size: 12px;
+      color: rgba(11,22,51,.45);
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <section class="card">
+      <div class="top">
+        <h2>Your Complaint History</h2>
+        <div class="hint">Scroll sideways on small screens</div>
+      </div>
+
+      <div class="rule"></div>
+
+      <div class="tableWrap">
+        <table>
+          <tr>
+            <th>Title</th>
+            <th>Description</th>
+            <th>Date</th>
+            <th>File</th>
+            <th>Status</th>
+            <th>Moderator Response</th>
+          </tr>
+
+          <tr th:each="complaint : ${complaints}">
+            <td class="titleCell" th:text="${complaint.title}"></td>
+
+            <td class="descCell" th:text="${complaint.description}"></td>
+
+            <td th:text="${#temporals.format(complaint.submittedAt, 'yyyy-MM-dd HH:mm')}"></td>
+
+            <td>
+              <a th:if="${complaint.fileName}"
+                 th:href="@{/complaints/file/{id}(id=${complaint.id})}"
+                 th:text="${complaint.fileName}">Download</a>
+              <span th:if="${complaint.fileName == null}" style="color: rgba(11,22,51,.45);">—</span>
+            </td>
+
+            <td>
+              <span class="badge" th:text="${complaint.status}"></span>
+            </td>
+
+            <td>
+              <div th:if="${complaint.responseText}" th:text="${complaint.responseText}">—</div>
+              <div th:if="${complaint.respondedAt}">
+                <small th:text="${#temporals.format(complaint.respondedAt, 'yyyy-MM-dd HH:mm')}"></small>
+              </div>
+              <div th:if="${complaint.responseText == null}" style="color: rgba(11,22,51,.45);">—</div>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="actions">
+        <form th:action="@{/complaints/form}" method="get">
+		<button class="btn" type="submit">Back to Form</button>
+        </form>
+      </div>
+
+      <div class="foot">Expat Ease</div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expat Ease • Pending Requests</title>
+
+  <style>
+    :root{
+      --bgTop:#9ec5ff;
+      --bgBottom:#f2b7d7;
+      --panel: rgba(255,255,255,.78);
+      --ink:#0b1633;
+      --muted: rgba(11,22,51,.55);
+      --line: rgba(11,22,51,.14);
+      --btn:#0a2a55;
+      --btnHover:#083566;
+      --ok:#067647;
+      --okHover:#055e3a;
+      --danger:#b42318;
+      --dangerHover:#912018;
+      --shadow: 0 18px 60px rgba(2, 10, 30, .18);
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bgTop) 0%, var(--bgBottom) 100%);
+      padding: 28px 16px;
+    }
+
+    body::before, body::after{
+      content:"";
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 999px;
+      pointer-events:none;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,0));
+      opacity:.7;
+      z-index: 0;
+    }
+    body::before{ top:-220px; right:-220px; }
+    body::after{ bottom:-260px; left:-240px; opacity:.55; }
+
+    .wrap{
+      position: relative;
+      z-index: 1;
+      width: min(760px, 96vw);
+      margin: 0 auto;
+    }
+
+    .card{
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.45);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 22px 22px 20px;
+    }
+
+    h2{
+      margin: 6px 0 14px;
+      text-align: center;
+      font-weight: 700;
+      letter-spacing: .10em;
+      font-size: 24px;
+    }
+
+    .hint{
+      text-align:center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .rule{
+      height: 1px;
+      background: rgba(11,22,51,.15);
+      margin: 8px 8px 16px;
+    }
+
+    ul{
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .request-item{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.55);
+      border: 1px solid rgba(11,22,51,.10);
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+    }
+
+    .request-item:hover{
+      background: rgba(10,42,85,.08);
+      border-color: rgba(10,42,85,.18);
+      transform: translateY(-1px);
+    }
+
+    .room-name{
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: rgba(11,22,51,.85);
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .actions{
+      display:flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items:center;
+    }
+
+    .btn{
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 14px;
+      cursor:pointer;
+      font-weight: 800;
+      letter-spacing: .10em;
+      text-transform: uppercase;
+      font-size: 11px;
+      transition: transform .08s ease, background .15s ease, box-shadow .15s ease, opacity .15s ease;
+      box-shadow: 0 10px 22px rgba(0,0,0,.15);
+    }
+    .btn:active{ transform: translateY(1px); }
+
+    .btn.approve{ background: var(--ok); color:#fff; }
+    .btn.approve:hover{ background: var(--okHover); }
+
+    .btn.reject{ background: var(--danger); color:#fff; }
+    .btn.reject:hover{ background: var(--dangerHover); }
+
+    .btn[disabled]{ opacity:.7; cursor: default; box-shadow:none; }
+
+    .back{
+      display:inline-block;
+      margin-top: 18px;
+      text-decoration:none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      background: var(--btn);
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: .10em;
+      text-transform: uppercase;
+      box-shadow: 0 12px 26px rgba(10,42,85,.22);
+    }
+    .back:hover{ background: var(--btnHover); }
+
+    .foot{
+      text-align:center;
+      margin-top: 14px;
+      font-size: 12px;
+      color: rgba(11,22,51,.45);
+    }
+  </style>
+</head>
+
+<body>
+<main class="wrap">
+  <section class="card">
+    <h2>Pending Chat Room Requests</h2>
+    <div class="hint">Approve or reject rooms before they become visible</div>
+    <div class="rule"></div>
+
+    <ul>
+      <li class="request-item" th:each="room : ${pendingRooms}">
+        <span class="room-name" th:text="${room.name}"></span>
+
+        <div class="actions">
+          <form class="action-form" th:action="@{'/chatroom/approve/' + ${room.id}}" method="post" data-action="approve">
+            <button class="btn approve" type="submit">Approve</button>
+          </form>
+
+          <form class="action-form" th:action="@{'/chatroom/reject/' + ${room.id}}" method="post" data-action="reject">
+            <button class="btn reject" type="submit">Reject</button>
+          </form>
+        </div>
+      </li>
+    </ul>
+
+    <a th:href="@{/chatroom/list}" class="back">Back to Groups</a>
+    <div class="foot">Expat Ease</div>
+  </section>
+</main>
+
+<script>
+  (function () {
+    document.querySelectorAll('.action-form').forEach(form => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const action = form.getAttribute('data-action');
+        const row = form.closest('.request-item');
+        const actionsDiv = row.querySelector('.actions');
+        const approveBtn = actionsDiv.querySelector('.approve');
+        const rejectBtn  = actionsDiv.querySelector('.reject');
+
+        // lock both buttons immediately
+        approveBtn.disabled = true;
+        rejectBtn.disabled = true;
+
+        const clickedBtn = form.querySelector('button');
+        const oldLabel = clickedBtn.textContent;
+        clickedBtn.textContent = action === 'approve' ? 'Approving...' : 'Rejecting...';
+
+        try {
+          const resp = await fetch(form.action, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+          });
+
+          if (!resp.ok) {
+            approveBtn.disabled = false;
+            rejectBtn.disabled = false;
+            clickedBtn.textContent = oldLabel;
+            alert('Request failed: ' + resp.status);
+            return;
+          }
+
+          clickedBtn.textContent = action === 'approve' ? 'Approved' : 'Rejected';
+
+          // remove the row so the pending list reflects the change
+          setTimeout(() => row.remove(), 200);
+
+        } catch (err) {
+          approveBtn.disabled = false;
+          rejectBtn.disabled = false;
+          clickedBtn.textContent = oldLabel;
+          alert('Network error');
+        }
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>

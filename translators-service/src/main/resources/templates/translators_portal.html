@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expat Ease • Translators</title>
+
+  <style>
+    :root{
+      --bgTop:#9ec5ff;
+      --bgBottom:#f2b7d7;
+      --panel: rgba(255,255,255,.78);
+      --ink:#0b1633;
+      --muted: rgba(11,22,51,.55);
+      --btn:#0a2a55;
+      --btnHover:#083566;
+      --shadow: 0 18px 60px rgba(2, 10, 30, .18);
+    }
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bgTop) 0%, var(--bgBottom) 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 28px 16px;
+    }
+    body::before, body::after{
+      content:"";
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 999px;
+      pointer-events:none;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,0));
+      opacity:.7;
+    }
+    body::before{ top:-220px; right:-220px; }
+    body::after{ bottom:-260px; left:-240px; opacity:.55; }
+
+    .wrap{ width: min(520px, 94vw); position: relative; z-index: 1; }
+    .card{
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.45);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 28px 26px 22px;
+      text-align:center;
+    }
+    h2{
+      margin: 0 0 10px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-size: 22px;
+    }
+    .hint{
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .btn{
+      display:block;
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin: 12px 0;
+      background: var(--btn);
+      color: #fff;
+      font-weight: 900;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 12px 26px rgba(10,42,85,.22);
+      transition: transform .08s ease, background .15s ease;
+    }
+    .btn:hover{ background: var(--btnHover); }
+    .btn:active{ transform: translateY(1px); }
+
+    .btn.secondary{
+      background: rgba(10,42,85,.10);
+      color: rgba(10,42,85,.95);
+      box-shadow: none;
+      border: 1px solid rgba(10,42,85,.18);
+      letter-spacing: .10em;
+    }
+    .btn.secondary:hover{ background: rgba(10,42,85,.14); }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <section class="card">
+      <h2>Translators</h2>
+      <p class="hint">Search approved translators or apply to join</p>
+
+      <a class="btn" th:href="@{/translators/search}">Search Translators</a>
+      <a class="btn secondary" th:href="@{/translators/apply}">Sign up as Translator</a>
+
+      <a class="btn secondary" th:if="${isModerator}" th:href="@{/translators/requests}">Requests</a>
+    </section>
+  </main>
+</body>
+</html>

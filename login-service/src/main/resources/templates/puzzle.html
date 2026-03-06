@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>Security Check</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+  <style>
+    body{font-family:system-ui;margin:2rem}
+    .card{max-width:460px;padding:1.2rem;border:1px solid #ddd;border-radius:12px}
+    .error{color:#b00;margin-bottom:1rem}
+    button{margin-top:.8rem;padding:.5rem 1rem;border-radius:8px;border:1px solid #333;cursor:pointer}
+    .hint{color:#555;margin:1rem 0 0;font-size:.9rem}
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h2>Quick security check</h2>
+    <div th:if="${error}" class="error" th:text="${error}"></div>
+
+    <form method="post" th:action="@{/puzzle/verify}">
+      <div class="cf-turnstile"
+           th:attr="data-sitekey=${@environment.getProperty('turnstile.sitekey')}"></div>
+
+      <button type="submit">Verify</button>
+    </form>
+
+    <p class="hint">
+      If verification fails, refresh and try again.
+    </p>
+  </div>
+</body>
+</html>

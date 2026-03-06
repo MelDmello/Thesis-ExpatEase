@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Expat Ease • Agencies</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    :root{
+      --bgTop:#9ec5ff;
+      --bgBottom:#f2b7d7;
+      --panel: rgba(255,255,255,.78);
+      --ink:#0b1633;
+      --muted: rgba(11,22,51,.55);
+      --line: rgba(11,22,51,.14);
+      --btn:#0a2a55;
+      --btnHover:#083566;
+      --shadow: 0 18px 60px rgba(2, 10, 30, .18);
+      --chip: rgba(10,42,85,.10);
+      --ok:#067647;
+      --okBg: rgba(6,118,71,.12);
+      --danger:#b42318;
+      --dangerBg: rgba(180,35,24,.12);
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bgTop) 0%, var(--bgBottom) 100%);
+      padding: 28px 16px;
+    }
+
+    /* soft glow */
+    body::before, body::after{
+      content:"";
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 999px;
+      pointer-events:none;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,0));
+      opacity:.7;
+      z-index: 0;
+    }
+    body::before{ top:-220px; right:-220px; }
+    body::after{ bottom:-260px; left:-240px; opacity:.55; }
+
+    .container{
+      position: relative;
+      z-index: 1;
+      width: min(1100px, 96vw);
+      margin: 0 auto;
+    }
+
+    .head{
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    h2{
+      margin: 0;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-size: 22px;
+    }
+
+    .sub{
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .card{
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.45);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-top: 14px;
+    }
+
+    .rule{
+      height: 1px;
+      background: rgba(11,22,51,.15);
+      margin: 10px 8px 14px;
+    }
+
+    h3{
+      margin: 0 0 12px;
+      font-weight: 800;
+      letter-spacing: .10em;
+      text-transform: uppercase;
+      font-size: 14px;
+      color: rgba(11,22,51,.72);
+    }
+
+    /* Search */
+    form.inline{
+      display:flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"]{
+      width: 100%;
+      max-width: 360px;
+      padding: 12px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(11,22,51,.14);
+      background: rgba(255,255,255,.88);
+      color: rgba(11,22,51,.88);
+      font-size: 14px;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    input[type="text"]::placeholder{
+      color: rgba(11,22,51,.45);
+    }
+
+    input[type="text"]:focus{
+      border-color: rgba(10,42,85,.55);
+      box-shadow: 0 8px 20px -14px rgba(10,42,85,.35);
+    }
+
+    button, input[type="submit"]{
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      background: var(--btn);
+      color: #fff;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-size: 12px;
+      transition: transform .08s ease, background .15s ease, box-shadow .15s ease;
+      box-shadow: 0 12px 26px rgba(10,42,85,.22);
+      white-space: nowrap;
+    }
+
+    button:hover, input[type="submit"]:hover{ background: var(--btnHover); }
+    button:active, input[type="submit"]:active{ transform: translateY(1px); }
+
+    /* Tables */
+    .table-wrap{
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(11,22,51,.10);
+      background: rgba(255,255,255,.55);
+    }
+
+    table{
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th, td{
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(11,22,51,.10);
+      text-align: left;
+      vertical-align: top;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    th{
+      position: sticky;
+      top: 0;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(8px);
+      color: rgba(11,22,51,.70);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      font-size: 11px;
+      z-index: 2;
+    }
+
+    tbody tr:hover td{
+      background: rgba(10,42,85,.06);
+    }
+
+    /* Add form */
+    label{
+      display:block;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      font-size: 11px;
+      color: rgba(11,22,51,.62);
+      margin: 10px 0 6px;
+    }
+
+    .grid-2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 860px){
+      .grid-2{ grid-template-columns: 1fr; }
+      table{ min-width: 680px; }
+    }
+
+    .grid-2 input[type="text"]{
+      max-width: none;
+    }
+
+    .submitSlot{
+      align-self: end;
+      display:flex;
+      justify-content: flex-start;
+      padding-top: 6px;
+    }
+
+    /* Alerts */
+    .alert{
+      margin-top: 14px;
+      padding: 12px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(11,22,51,.12);
+      background: rgba(255,255,255,.65);
+      font-size: 13px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .alert.success{
+      border-color: rgba(6,118,71,.25);
+      background: var(--okBg);
+      color: var(--ok);
+    }
+
+    .alert.error{
+      border-color: rgba(180,35,24,.25);
+      background: var(--dangerBg);
+      color: var(--danger);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="head">
+      <h2>Agency List</h2>
+      <div class="sub">Search, browse, or add agencies in one place</div>
+    </div>
+
+    <!-- Search -->
+    <form th:action="@{/searchAgency}" method="get" id="searchBar" class="card inline">
+      <input type="text" name="query" placeholder="Search agency name…" required>
+      <button type="submit">Search</button>
+    </form>
+
+    <!-- Search result -->
+    <div th:if="${searchResult != null}" class="card">
+      <h3>Search Result</h3>
+      <div class="rule"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Description</th>
+              <th>Contact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td th:text="${searchResult.agencyName}"></td>
+              <td th:text="${searchResult.agencyDescription}"></td>
+              <td th:text="${searchResult.agencyContact}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- All agencies -->
+    <div class="card">
+      <h3>All Agencies</h3>
+      <div class="rule"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Description</th>
+              <th>Contact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="agency : ${agencies}">
+              <td th:text="${agency.agencyName}"></td>
+              <td th:text="${agency.agencyDescription}"></td>
+              <td th:text="${agency.agencyContact}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Add Agency -->
+    <div class="card">
+      <h3>Add Agency</h3>
+      <div class="rule"></div>
+
+      <form th:action="@{/agencies/add}" method="post" class="grid-2">
+
+        <div>
+          <label for="agencyName">Name</label>
+          <input type="text" id="agencyName" name="agencyName" required>
+        </div>
+
+        <div>
+          <label for="agencyDescription">Description</label>
+          <input type="text" id="agencyDescription" name="agencyDescription" required>
+        </div>
+
+        <div>
+          <label for="agencyContact">Contact</label>
+          <input type="text" id="agencyContact" name="agencyContact" required>
+        </div>
+
+        <div class="submitSlot">
+          <input type="submit" value="Add Agency">
+        </div>
+      </form>
+
+      <div th:if="${successMessage != null}" class="alert success">
+        <span th:text="${successMessage}"></span>
+      </div>
+
+      <div th:if="${errorMessage != null}" class="alert error">
+        <span th:text="${errorMessage}"></span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

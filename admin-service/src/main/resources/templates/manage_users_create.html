@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expat Ease • Create User</title>
+  <style>
+    :root{
+      --bgTop:#9ec5ff; --bgBottom:#f2b7d7;
+      --panel: rgba(255,255,255,.78);
+      --ink:#0b1633; --muted: rgba(11,22,51,.55);
+      --btn:#0a2a55; --btnHover:#083566;
+      --shadow: 0 18px 60px rgba(2,10,30,.18);
+      --line: rgba(11,22,51,.14);
+      --ok:#067647; --okBg: rgba(6,118,71,.12);
+      --danger:#b42318; --dangerBg: rgba(180,35,24,.12);
+    }
+    *{box-sizing:border-box;}
+    html,body{height:100%;}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background: linear-gradient(180deg,var(--bgTop) 0%,var(--bgBottom) 100%);
+      padding:28px 16px;
+    }
+    body::before, body::after{
+      content:""; position:fixed; width:520px; height:520px; border-radius:999px;
+      pointer-events:none; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,0));
+      opacity:.7; z-index:0;
+    }
+    body::before{top:-220px; right:-220px;}
+    body::after{bottom:-260px; left:-240px; opacity:.55;}
+    .wrap{position:relative; z-index:1; width:min(900px,96vw); margin:0 auto;}
+    .head{text-align:center; margin-bottom:14px;}
+    h1{margin:0; font-weight:900; letter-spacing:.12em; text-transform:uppercase; font-size:22px;}
+    .sub{margin-top:6px; font-size:13px; color:var(--muted);}
+
+    .nav{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px;}
+    .tab{
+      padding:10px 14px; border-radius:12px; cursor:pointer;
+      font-weight:900; letter-spacing:.10em; text-transform:uppercase; font-size:12px;
+      background: rgba(255,255,255,.55);
+      border:1px solid rgba(11,22,51,.10);
+      color: rgba(11,22,51,.78);
+      text-decoration:none;
+    }
+    .tab.active{
+      background:var(--btn); border-color: rgba(10,42,85,.25); color:#fff;
+      box-shadow: 0 12px 26px rgba(10,42,85,.20);
+    }
+
+    .panel{
+      margin-top:14px; background:var(--panel);
+      border:1px solid rgba(255,255,255,.45);
+      backdrop-filter: blur(10px);
+      border-radius:18px; box-shadow:var(--shadow);
+      padding:18px;
+    }
+    .rule{height:1px; background:var(--line); margin:10px 8px 14px;}
+    .row{display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;}
+    .grow{flex:1; min-width:220px;}
+    label{
+      display:block; font-weight:900; letter-spacing:.08em; text-transform:uppercase;
+      font-size:11px; color: rgba(11,22,51,.62); margin:10px 0 6px;
+    }
+    input,select{
+      width:100%; padding:12px 12px; border-radius:12px;
+      border:1px solid rgba(11,22,51,.14);
+      background: rgba(255,255,255,.88); color: rgba(11,22,51,.88);
+      font-size:14px; outline:none;
+    }
+    .actions{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px;}
+    button{
+      border:0; border-radius:12px; padding:12px 16px;
+      background:var(--btn); color:#fff;
+      font-weight:900; letter-spacing:.12em; text-transform:uppercase;
+      cursor:pointer; font-size:12px;
+      box-shadow:0 12px 26px rgba(10,42,85,.22);
+    }
+    button:hover{background:var(--btnHover);}
+    .msg{padding:10px 12px; border-radius:12px; font-size:13px; font-weight:800; display:inline-block;}
+    .msg.ok{color:var(--ok); border:1px solid rgba(6,118,71,.25); background:var(--okBg);}
+    .msg.err{color:var(--danger); border:1px solid rgba(180,35,24,.25); background:var(--dangerBg);}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <h1>Manage Users</h1>
+      <div class="sub">Create account</div>
+    </div>
+
+    <div class="nav">
+      <a class="tab" th:href="@{/auth/admin/manage}">Menu</a>
+      <a class="tab active" th:href="@{/auth/admin/manage/create}">Create</a>
+      <a class="tab" th:href="@{/auth/admin/manage/delete}">Delete</a>
+      <a class="tab" th:href="@{/auth/admin/manage/edit}">Edit</a>
+    </div>
+
+    <section class="panel">
+      <div class="rule"></div>
+
+      <div th:if="${ok}" class="msg ok" th:text="${ok}"></div>
+      <div th:if="${err}" class="msg err" th:text="${err}"></div>
+
+      <form th:action="@{/auth/admin/manage/create}" method="post" autocomplete="off">
+        <div class="row">
+          <div class="grow">
+            <label>Username</label>
+            <input name="username" type="text" placeholder="jane.doe" required />
+          </div>
+
+          <div class="grow">
+            <label>Password</label>
+            <input name="password" type="password" placeholder="••••••••" required />
+          </div>
+
+          <div style="min-width:220px;">
+            <label>Role</label>
+            <select name="role">
+              <option>USER</option>
+              <option>MODERATOR</option>
+              <option>ADMIN</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit">Create</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expat Ease • File Complaint</title>
+  <style>
+    :root{
+      --bgTop:#9ec5ff;
+      --bgBottom:#f2b7d7;
+      --panel: rgba(255,255,255,.78);
+      --ink:#0b1633;
+      --muted: rgba(11,22,51,.55);
+      --line: rgba(11,22,51,.18);
+      --btn:#0a2a55;
+      --btnHover:#083566;
+      --shadow: 0 18px 60px rgba(2, 10, 30, .18);
+    }
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bgTop) 0%, var(--bgBottom) 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 28px 16px;
+    }
+    body::before, body::after{
+      content:"";
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 999px;
+      pointer-events:none;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,0));
+      opacity:.7;
+    }
+    body::before{ top:-220px; right:-220px; }
+    body::after{ bottom:-260px; left:-240px; opacity:.55; }
+
+    .wrap{ width: min(520px, 94vw); }
+    .card{
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.45);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 28px 28px 24px;
+    }
+    .rule{ height: 1px; background: rgba(11,22,51,.15); margin: 6px 10px 18px; }
+    h2{
+      margin: 0 0 18px;
+      text-align:center;
+      font-weight: 500;
+      letter-spacing: .08em;
+      font-size: 26px;
+    }
+    label{
+      display:block;
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: .04em;
+    }
+    input[type="text"], textarea, input[type="file"]{
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.85);
+      font-size: 14px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    textarea{ min-height: 130px; resize: vertical; }
+    input:focus, textarea:focus{
+      border-color: rgba(10,42,85,.55);
+      box-shadow: 0 8px 20px -14px rgba(10,42,85,.35);
+    }
+    .actions{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+    .btn{
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      background: var(--btn);
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform .08s ease, background .15s ease, box-shadow .15s ease;
+      box-shadow: 0 12px 26px rgba(10,42,85,.22);
+    }
+    .btn:hover{ background: var(--btnHover); }
+    .btn:active{ transform: translateY(1px); }
+    .btn.secondary{
+      background: rgba(10,42,85,.10);
+      color: rgba(10,42,85,.95);
+      box-shadow: none;
+      border: 1px solid rgba(10,42,85,.18);
+      letter-spacing: .08em;
+      text-decoration: none;
+    }
+    .btn.secondary:hover{ background: rgba(10,42,85,.14); }
+    .foot{
+      text-align:center;
+      margin-top: 16px;
+      font-size: 12px;
+      color: rgba(11,22,51,.45);
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <section class="card">
+      <div class="rule"></div>
+      <h2>File a Complaint</h2>
+
+      <form th:action="@{https://expat-ease.local/complaints/submit}"
+            method="post"
+            enctype="multipart/form-data"
+            th:object="${complaint}">
+
+        <!-- username hidden input removed; server uses JWT auth -->
+
+        <label>
+          Title
+          <input type="text" th:field="*{title}" required />
+        </label>
+
+        <label>
+          Description
+          <textarea th:field="*{description}" required></textarea>
+        </label>
+
+        <label>
+          Attach File (optional)
+          <input type="file" name="file" />
+        </label>
+
+        <div class="actions">
+          <button class="btn" type="submit">Submit</button>
+          <a th:href="@{/complaints/home}" class="btn secondary">← Back</a>
+        </div>
+      </form>
+
+      <div class="foot">Expat Ease</div>
+    </section>
+  </main>
+</body>
+</html>

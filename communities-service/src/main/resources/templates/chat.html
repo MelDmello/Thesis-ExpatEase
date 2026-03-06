@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Expat Ease • Chat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    :root{
+      --bgTop:#9ec5ff;
+      --bgBottom:#f2b7d7;
+      --panel: rgba(255,255,255,.78);
+      --ink:#0b1633;
+      --muted: rgba(11,22,51,.55);
+      --line: rgba(11,22,51,.14);
+      --btn:#0a2a55;
+      --btnHover:#083566;
+      --shadow: 0 18px 60px rgba(2, 10, 30, .18);
+      --meBg: rgba(10,42,85,.12);
+      --otherBg: rgba(255,255,255,.70);
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bgTop) 0%, var(--bgBottom) 100%);
+      padding: 28px 16px;
+    }
+
+    body::before, body::after{
+      content:"";
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 999px;
+      pointer-events:none;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(255,255,255,0));
+      opacity:.7;
+      z-index: 0;
+    }
+    body::before{ top:-220px; right:-220px; }
+    body::after{ bottom:-260px; left:-240px; opacity:.55; }
+
+    #chat-page{
+      position: relative;
+      z-index: 1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height: calc(100vh - 56px);
+    }
+
+    .chat-container{
+      width: min(760px, 96vw);
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.45);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display:flex;
+      flex-direction: column;
+    }
+
+    .chat-header{
+      position: relative;
+      padding: 14px 16px;
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      border-bottom: 1px solid rgba(11,22,51,.12);
+      background: rgba(255,255,255,.55);
+    }
+
+    .back-btn{
+      border: 1px solid rgba(10,42,85,.18);
+      background: rgba(10,42,85,.10);
+      color: rgba(10,42,85,.95);
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      font-size: 12px;
+      transition: transform .08s ease, background .15s ease;
+      white-space: nowrap;
+      text-decoration: none;
+      display: inline-flex;
+      align-items:center;
+      gap: 6px;
+    }
+    .back-btn:hover{ background: rgba(10,42,85,.14); }
+    .back-btn:active{ transform: translateY(1px); }
+
+    .chat-header h2{
+      margin: 0;
+      font-weight: 800;
+      letter-spacing: .10em;
+      text-transform: uppercase;
+      font-size: 15px;
+      color: rgba(11,22,51,.80);
+      flex: 1;
+      text-align: center;
+      padding-right: 96px;
+    }
+
+    .subline{
+      padding: 10px 16px;
+      font-size: 12px;
+      color: rgba(11,22,51,.55);
+      border-bottom: 1px solid rgba(11,22,51,.10);
+      background: rgba(255,255,255,.45);
+    }
+
+    #messageArea{
+      list-style: none;
+      margin: 0;
+      padding: 16px 16px 6px;
+      height: min(60vh, 520px);
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+
+    .chat-message{ display:flex; margin: 10px 0; }
+
+    .bubble{
+      max-width: 82%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(11,22,51,.10);
+      background: var(--otherBg);
+      box-shadow: 0 10px 24px rgba(0,0,0,.10);
+    }
+
+    .meta{
+      display:flex;
+      gap: 8px;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+
+    .nickname{
+      font-weight: 900;
+      color: rgba(11,22,51,.78);
+      font-size: 12px;
+      letter-spacing: .06em;
+    }
+
+    .time{
+      font-size: 11px;
+      color: rgba(11,22,51,.45);
+      white-space: nowrap;
+    }
+
+    .text{
+      font-size: 14px;
+      line-height: 1.35;
+      color: rgba(11,22,51,.88);
+      word-break: break-word;
+    }
+
+    .chat-message.me{ justify-content: flex-end; }
+    .chat-message.me .bubble{
+      background: var(--meBg);
+      border-color: rgba(10,42,85,.18);
+    }
+
+    #messageForm{
+      padding: 12px 12px 14px;
+      border-top: 1px solid rgba(11,22,51,.12);
+      background: rgba(255,255,255,.55);
+    }
+
+    .input-group{ display:flex; gap: 10px; align-items:center; }
+
+    .form-control{
+      flex: 1;
+      border-radius: 12px;
+      border: 1px solid rgba(11,22,51,.14);
+      background: rgba(255,255,255,.90);
+      padding: 12px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .primary{
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      background: var(--btn);
+      color:#fff;
+      cursor:pointer;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .primary:hover{ background: var(--btnHover); }
+
+    @media (max-width: 520px){
+      .chat-header h2{ padding-right: 0; text-align: left; }
+      .bubble{ max-width: 92%; }
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="chat-page"
+     th:attr="data-ctx=@{/},data-room-id=${roomId},data-username=${username}"
+     data-ctx="/"
+     data-room-id=""
+     data-username="">
+
+  <div class="chat-container">
+    <div class="chat-header">
+      <a class="back-btn" th:href="@{/chatroom/list}">&larr; Back</a>
+      <h2 th:text="${roomName}">Chat Room</h2>
+    </div>
+
+    <div class="subline">
+      Messages load from the time you first joined this room.
+    </div>
+
+    <ul id="messageArea"></ul>
+
+    <form id="messageForm" name="messageForm">
+      <div class="input-group">
+        <input type="text" id="message" placeholder="Type a message..." autocomplete="off" class="form-control"/>
+        <button type="submit" class="primary">Send</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CDN vendor scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.1.4/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+<!-- App script (external; CSP-friendly) -->
+<script th:src="@{/js/chat.js}"></script>
+
+</body>
+</html>
