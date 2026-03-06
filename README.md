@@ -74,7 +74,7 @@ have been replaced with placeholder values such as:
 
 This ensures that no real credentials are exposed in the public repository.
 
-The application.properties files are not included in the repository and must be added manually before execution. These files should contain the required environment-specific configuration such as database connection details, service ports, secret keys, and other runtime properties.
+Only the application.properties file of the register-service is included in the repository. It should be used as an example for configuring the remaining services. The application.properties files for other services must be created manually with the required environment-specific values before execution.
 
 ## Important Note
 
