@@ -56,6 +56,7 @@ The project uses:
 * Docker
 * Kubernetes
 * NGINX
+* Cloudflare
 
 ## Configuration Notice
 
